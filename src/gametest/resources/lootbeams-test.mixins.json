@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "dev.silverandro.lootbeams.test.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ParticleCaptureMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

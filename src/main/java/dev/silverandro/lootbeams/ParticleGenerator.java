@@ -1,24 +1,20 @@
 package dev.silverandro.lootbeams;
 
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import org.joml.Vector3f;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 public class ParticleGenerator {
     public static void generateParticles(ItemEntity entity, int color, LootbeamsConfig config) {
+        ClientLevel level = (ClientLevel) entity.level();
         for (int i = 0; i < config.particleCount; i++) {
-            entity.getEntityWorld().addParticle(
-                    new DustParticleEffect(
-                            new Vector3f(
-                                    ((color >> 16) & 0xFF) / 255f,
-                                    ((color >> 8) & 0xFF) / 255f,
-                                    (color & 0xFF) / 255f
-                            ),
-                            1.0f),
+            level.addParticle(
+                    new DustParticleOptions(color, 1.0f),
                     true,
+                    false,
                     entity.getX(),
-                    entity.getY() + config.beamOffset + (entity.getEntityWorld().random.nextDouble() * config.beamHeight),
+                    entity.getY() + config.beamOffset + (level.getRandom().nextDouble() * config.beamHeight),
                     entity.getZ(),
                     0.0,
                     0.0,
@@ -26,13 +22,14 @@ public class ParticleGenerator {
             );
         }
 
-        if (config.enchantedParticles && entity.getStack().hasGlint()) {
+        if (config.enchantedParticles && entity.getItem().hasFoil()) {
             for (int i = 0; i < Math.max(config.particleCount / 2, 1); i++) {
-                entity.getEntityWorld().addParticle(
+                level.addParticle(
                         ParticleTypes.PORTAL,
                         true,
+                        false,
                         entity.getX(),
-                        entity.getY() + config.beamOffset + (entity.getEntityWorld().random.nextDouble() * config.beamHeight),
+                        entity.getY() + config.beamOffset + (level.getRandom().nextDouble() * config.beamHeight),
                         entity.getZ(),
                         0.0,
                         -0.3,
