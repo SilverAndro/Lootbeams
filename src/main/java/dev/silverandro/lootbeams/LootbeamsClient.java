@@ -1,20 +1,15 @@
 package dev.silverandro.lootbeams;
 
-import dev.silverandro.lootbeams.mixin.ItemEntityAgeAccessor;
 import dev.silverandro.microconfig.MicroConfig;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.text.TextColor;
-import net.minecraft.util.math.Box;
-import org.apache.commons.logging.impl.WeakHashtable;
-import org.joml.Vector3f;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
 
@@ -28,11 +23,13 @@ public class LootbeamsClient implements ClientModInitializer {
             System.err.println("Lootbeams tierify/tiered support not implemented for this version! Please update this mod or open an issue!");
         }
 
-        ClientTickEvents.END_WORLD_TICK.register(world -> {
-            assert MinecraftClient.getInstance().player != null;
-            List<ItemEntity> items = world.getEntitiesByType(
-                EntityType.ITEM,
-                new Box(MinecraftClient.getInstance().player.getBlockPos()).expand(config.beamDistance),
+        ClientTickEvents.END_LEVEL_TICK.register(world -> {
+            if (Minecraft.getInstance().player == null) {
+                return;
+            }
+            List<ItemEntity> items = world.getEntities(
+                EntityTypes.ITEM,
+                new AABB(Minecraft.getInstance().player.blockPosition()).inflate(config.beamDistance),
                 entity -> !itemsToColors.containsKey(entity)
             );
             
@@ -41,7 +38,7 @@ public class LootbeamsClient implements ClientModInitializer {
                     if (entity != null) {
                         TextColor color = ColorGetter.getColor(entity, config);
                         if (color != null) {
-                            itemsToColors.put(entity, color.getRgb());
+                            itemsToColors.put(entity, color.getValue());
                         }
                     }
                 } catch (Throwable possible) {
@@ -59,7 +56,7 @@ public class LootbeamsClient implements ClientModInitializer {
                     return;
                 }
 
-                if (((ItemEntityAgeAccessor)entity).getItemAge() < config.minimumAge) {
+                if (entity.getAge() < config.minimumAge) {
                     return;
                 }
                 
@@ -67,7 +64,7 @@ public class LootbeamsClient implements ClientModInitializer {
                     return;
                 }
 
-                if (MinecraftClient.getInstance().player == null) {
+                if (Minecraft.getInstance().player == null) {
                     return;
                 }
 

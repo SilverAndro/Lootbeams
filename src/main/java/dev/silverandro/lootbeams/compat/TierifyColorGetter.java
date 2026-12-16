@@ -2,8 +2,8 @@ package dev.silverandro.lootbeams.compat;
 
 import dev.silverandro.lootbeams.ColorGetter;
 import dev.silverandro.lootbeams.LootbeamsConfig;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.text.TextColor;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.world.entity.item.ItemEntity;
 
 public class TierifyColorGetter {
     public static TextColor getColor(ItemEntity entity, LootbeamsConfig config) {
@@ -19,6 +19,6 @@ public class TierifyColorGetter {
             return ColorGetter.getFromStack(entity.getStack());
         }
         */
-        return ColorGetter.getFromStack(entity.getStack(), config);
+        return ColorGetter.getFromStack(entity.getItem(), config);
     }
 }

@@ -3,15 +3,13 @@ package dev.silverandro.lootbeams;
 import dev.silverandro.lootbeams.compat.TierifyColorGetter;
 import it.unimi.dsi.fastutil.objects.ObjectArrayFIFOQueue;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.text.Text;
-import net.minecraft.text.TextColor;
-import net.minecraft.util.Formatting;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import java.util.List;
 
 public class ColorGetter {
@@ -22,23 +20,27 @@ public class ColorGetter {
 
         TextColor color;
         if (!config.useBaseColor) {
-            color = getFromStack(entity.getStack(), config);
+            color = getFromStack(entity.getItem(), config);
         } else {
-            color = getFromStack(new ItemStack(entity.getStack().getItem()), config);
+            color = getFromStack(new ItemStack(entity.getItem().getItem()), config);
         }
 
         return color;
     }
 
     public static TextColor getFromStack(ItemStack stack, LootbeamsConfig config) {
-        List<Text> text = stack.getTooltip(Item.TooltipContext.create(MinecraftClient.getInstance().world), MinecraftClient.getInstance().player, TooltipType.BASIC);
+        List<Component> text = stack.getTooltipLines(Item.TooltipContext.of(Minecraft.getInstance().level), Minecraft.getInstance().player, TooltipFlag.NORMAL);
+
+        if (text.isEmpty()) {
+            return null;
+        }
 
         TextColor color = getColorRepeatedly(text.get(0), config);
 
-        if (color == null || color.getName().equals("white")) {
+        if (color == null || color.serialize().equals("white")) {
             if (!text.get(0).getSiblings().isEmpty()) {
                 TextColor tmp = text.get(0).getSiblings().get(0).getStyle().getColor();
-                if (tmp != null && !tmp.getName().equals("white")) {
+                if (tmp != null && !tmp.serialize().equals("white")) {
                     color = tmp;
                 }
             }
@@ -47,18 +49,18 @@ public class ColorGetter {
         return color;
     }
 
-    private static TextColor getColorRepeatedly(Text baseText, LootbeamsConfig config) {
-        ObjectArrayFIFOQueue<Text> queue = new ObjectArrayFIFOQueue<>();
+    private static TextColor getColorRepeatedly(Component baseText, LootbeamsConfig config) {
+        ObjectArrayFIFOQueue<Component> queue = new ObjectArrayFIFOQueue<>();
         queue.enqueue(baseText);
 
         while (!queue.isEmpty()) {
-            Text current = queue.dequeue();
+            Component current = queue.dequeue();
             if (current.getString().isBlank() && config.workarounds.skipEmptyTextUnits) {
-                for (Text text : current.getSiblings()) {
+                for (Component text : current.getSiblings()) {
                     queue.enqueue(text);
                 }
             } else if (wouldBeWhite(current.getStyle().getColor()) && config.workarounds.skipWhiteAndUncoloredTextUnits) {
-                for (Text text : current.getSiblings()) {
+                for (Component text : current.getSiblings()) {
                     queue.enqueue(text);
                 }
             } else {
@@ -70,6 +72,6 @@ public class ColorGetter {
     }
 
     private static boolean wouldBeWhite(TextColor color) {
-        return color == null || color.getName().equals("white");
+        return color == null || color.serialize().equals("white");
     }
 }
